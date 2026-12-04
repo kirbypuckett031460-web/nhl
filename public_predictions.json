@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-04T14:43:32Z",
+  "generated_at": "2026-12-04T21:07:17Z",
   "games": [
     {
-      "generated_at": "2026-12-04T14:43:32Z",
+      "generated_at": "2026-12-04T21:07:17Z",
       "game_id": "2026020460",
       "away_team": "SJS",
       "home_team": "NYI",
@@ -19,16 +19,16 @@
       "totals_action": "PICK",
       "moneyline_pick_side": "home",
       "moneyline_pick_team": "NYI",
-      "moneyline_market_odds": -176.0,
-      "moneyline_fair_odds": -161,
-      "moneyline_edge": -0.02113300776152205,
-      "moneyline_confidence_pct": 61.65481516587678,
+      "moneyline_market_odds": -164.0,
+      "moneyline_fair_odds": -162,
+      "moneyline_edge": -0.0035088845446352712,
+      "moneyline_confidence_pct": 61.770323666748595,
       "moneyline_action": "ML_PICK",
       "moneyline_no_bet_reason": "edge_guard",
       "moneyline_bet_size_pct": 0.0
     },
     {
-      "generated_at": "2026-12-04T14:43:32Z",
+      "generated_at": "2026-12-04T21:07:17Z",
       "game_id": "2026020461",
       "away_team": "CHI",
       "home_team": "STL",
@@ -54,7 +54,7 @@
       "moneyline_bet_size_pct": 0.0
     },
     {
-      "generated_at": "2026-12-04T14:43:32Z",
+      "generated_at": "2026-12-04T21:07:17Z",
       "game_id": "2026020462",
       "away_team": "BUF",
       "home_team": "VAN",
@@ -71,16 +71,16 @@
       "totals_action": "PICK",
       "moneyline_pick_side": "away",
       "moneyline_pick_team": "BUF",
-      "moneyline_market_odds": -215.0,
-      "moneyline_fair_odds": -179,
-      "moneyline_edge": -0.040849160743117174,
-      "moneyline_confidence_pct": 64.16905217965653,
+      "moneyline_market_odds": -194.0,
+      "moneyline_fair_odds": -168,
+      "moneyline_edge": -0.03320447664035553,
+      "moneyline_confidence_pct": 62.665946893787584,
       "moneyline_action": "ML_PICK",
       "moneyline_no_bet_reason": "edge_guard",
       "moneyline_bet_size_pct": 0.0
     },
     {
-      "generated_at": "2026-12-04T14:43:32Z",
+      "generated_at": "2026-12-04T21:07:17Z",
       "game_id": "2026020463",
       "away_team": "SEA",
       "home_team": "ANA",
@@ -98,9 +98,9 @@
       "moneyline_pick_side": "home",
       "moneyline_pick_team": "ANA",
       "moneyline_market_odds": -200.0,
-      "moneyline_fair_odds": -183,
-      "moneyline_edge": -0.019559855072463717,
-      "moneyline_confidence_pct": 64.71068115942029,
+      "moneyline_fair_odds": -185,
+      "moneyline_edge": -0.018134855072463707,
+      "moneyline_confidence_pct": 64.85318115942029,
       "moneyline_action": "ML_PICK",
       "moneyline_no_bet_reason": "edge_guard",
       "moneyline_bet_size_pct": 0.0
