@@ -15,10 +15,6 @@ on:
         description: "Training target mode"
         required: false
         default: "auto"
-      post_to_discord:
-        description: "Post run output to Discord webhook if configured"
-        required: false
-        default: "true"
   schedule:
     # Daily 9:00 AM ET slot across DST/standard transitions.
     # 13:00 UTC == 9:00 AM ET during daylight saving time (UTC-4).
@@ -257,19 +253,11 @@ jobs:
             CMD+=(--odds-path odds.json)
           fi
 
-          POST_TO_DISCORD_INPUT="${{ github.event.inputs.post_to_discord }}"
-          if [[ -z "${POST_TO_DISCORD_INPUT}" ]]; then
-            POST_TO_DISCORD_INPUT="true"
+          if [[ -z "${DISCORD_WEBHOOK_URL:-}" ]]; then
+            echo "::error::DISCORD_WEBHOOK_URL is not configured. Discord posting is required for this workflow."
+            exit 1
           fi
-          if [[ "${POST_TO_DISCORD_INPUT,,}" == "true" ]]; then
-            if [[ -n "${DISCORD_WEBHOOK_URL:-}" ]]; then
-              CMD+=(--post-social --post-inline --post-inline-top 0)
-            else
-              echo "::warning::Discord posting requested but DISCORD_WEBHOOK_URL is not configured. Skipping Discord post."
-            fi
-          else
-            echo "Discord posting disabled via workflow input."
-          fi
+          CMD+=(--post-social --post-inline --post-inline-top 0)
 
           echo "Running command:"
           printf ' %q' "${CMD[@]}"
