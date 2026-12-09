@@ -21,9 +21,9 @@ on:
     - cron: "0 13 * * *"
     # 14:00 UTC == 9:00 AM ET during standard time (UTC-5).
     - cron: "0 14 * * *"
-    # Pre-lock probe cadence: every 15 minutes.
+    # Pre-lock probe cadence: every 30 minutes.
     # The workflow gates this so it executes only once in a narrow pre-lock window.
-    - cron: "*/15 * * * *"
+    - cron: "*/30 * * * *"
 
 permissions:
   contents: write
@@ -49,17 +49,17 @@ jobs:
           should_run="true"
           if [[ "${{ github.event_name }}" == "schedule" ]]; then
             cron_expr="${{ github.event.schedule }}"
-            target_hhmm=""
+            target_hour=""
             if [[ "$cron_expr" == "0 13 * * *" || "$cron_expr" == "0 14 * * *" ]]; then
-              target_hhmm="0900"
-            elif [[ "$cron_expr" == "*/15 * * * *" ]]; then
+              target_hour="09"
+            elif [[ "$cron_expr" == "*/30 * * * *" ]]; then
               # Pre-lock probe: defer time filtering to slate_lock_gate.
-              target_hhmm=""
+              target_hour=""
             fi
-            if [[ -n "$target_hhmm" ]]; then
-              et_hhmm="$(TZ=America/New_York date +%H%M)"
-              if [[ "$et_hhmm" != "$target_hhmm" ]]; then
-                echo "Skipping $cron_expr because current ET time is $et_hhmm (expected $target_hhmm)."
+            if [[ -n "$target_hour" ]]; then
+              et_hour="$(TZ=America/New_York date +%H)"
+              if [[ "$et_hour" != "$target_hour" ]]; then
+                echo "Skipping $cron_expr because current ET hour is $et_hour (expected $target_hour)."
                 should_run="false"
               fi
             fi
@@ -166,7 +166,7 @@ jobs:
                   first_start = min(starts)
                   lock_time_utc = first_start.isoformat()
                   mins_to_lock = int((first_start - now_utc).total_seconds() // 60)
-                  if 20 <= mins_to_lock <= 34:
+                  if 20 <= mins_to_lock <= 49:
                       prelock_slot_open = "true"
                   if now_utc >= first_start:
                       lock_open = "false"
@@ -186,26 +186,26 @@ jobs:
           cat /tmp/slate_lock_gate.out >> "$GITHUB_OUTPUT"
 
       - name: Checkout
-        if: steps.schedule_gate.outputs.should_run == 'true' && steps.slate_lock_gate.outputs.lock_open == 'true' && (github.event_name != 'schedule' || github.event.schedule != '*/15 * * * *' || steps.slate_lock_gate.outputs.prelock_slot_open == 'true')
+        if: steps.schedule_gate.outputs.should_run == 'true' && steps.slate_lock_gate.outputs.lock_open == 'true' && (github.event_name != 'schedule' || github.event.schedule != '*/30 * * * *' || steps.slate_lock_gate.outputs.prelock_slot_open == 'true')
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
       - name: Setup Python
-        if: steps.schedule_gate.outputs.should_run == 'true' && steps.slate_lock_gate.outputs.lock_open == 'true' && (github.event_name != 'schedule' || github.event.schedule != '*/15 * * * *' || steps.slate_lock_gate.outputs.prelock_slot_open == 'true')
+        if: steps.schedule_gate.outputs.should_run == 'true' && steps.slate_lock_gate.outputs.lock_open == 'true' && (github.event_name != 'schedule' || github.event.schedule != '*/30 * * * *' || steps.slate_lock_gate.outputs.prelock_slot_open == 'true')
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: "pip"
 
       - name: Install dependencies
-        if: steps.schedule_gate.outputs.should_run == 'true' && steps.slate_lock_gate.outputs.lock_open == 'true' && (github.event_name != 'schedule' || github.event.schedule != '*/15 * * * *' || steps.slate_lock_gate.outputs.prelock_slot_open == 'true')
+        if: steps.schedule_gate.outputs.should_run == 'true' && steps.slate_lock_gate.outputs.lock_open == 'true' && (github.event_name != 'schedule' || github.event.schedule != '*/30 * * * *' || steps.slate_lock_gate.outputs.prelock_slot_open == 'true')
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
       - name: Restore model/cache artifacts
-        if: steps.schedule_gate.outputs.should_run == 'true' && steps.slate_lock_gate.outputs.lock_open == 'true' && (github.event_name != 'schedule' || github.event.schedule != '*/15 * * * *' || steps.slate_lock_gate.outputs.prelock_slot_open == 'true')
+        if: steps.schedule_gate.outputs.should_run == 'true' && steps.slate_lock_gate.outputs.lock_open == 'true' && (github.event_name != 'schedule' || github.event.schedule != '*/30 * * * *' || steps.slate_lock_gate.outputs.prelock_slot_open == 'true')
         uses: actions/cache@v4
         with:
           path: |
@@ -214,7 +214,7 @@ jobs:
           key: nhl-model-cache-v1
 
       - name: Run NHL prediction pipeline
-        if: steps.schedule_gate.outputs.should_run == 'true' && steps.slate_lock_gate.outputs.lock_open == 'true' && (github.event_name != 'schedule' || github.event.schedule != '*/15 * * * *' || steps.slate_lock_gate.outputs.prelock_slot_open == 'true')
+        if: steps.schedule_gate.outputs.should_run == 'true' && steps.slate_lock_gate.outputs.lock_open == 'true' && (github.event_name != 'schedule' || github.event.schedule != '*/30 * * * *' || steps.slate_lock_gate.outputs.prelock_slot_open == 'true')
         shell: bash
         run: |
           set -euo pipefail
@@ -265,7 +265,7 @@ jobs:
           "${CMD[@]}"
 
       - name: Publish updated outputs
-        if: steps.schedule_gate.outputs.should_run == 'true' && steps.slate_lock_gate.outputs.lock_open == 'true' && (github.event_name != 'schedule' || github.event.schedule != '*/15 * * * *' || steps.slate_lock_gate.outputs.prelock_slot_open == 'true')
+        if: steps.schedule_gate.outputs.should_run == 'true' && steps.slate_lock_gate.outputs.lock_open == 'true' && (github.event_name != 'schedule' || github.event.schedule != '*/30 * * * *' || steps.slate_lock_gate.outputs.prelock_slot_open == 'true')
         shell: bash
         run: |
           set -euo pipefail
@@ -343,7 +343,7 @@ jobs:
           fi
 
       - name: Pre-lock window skip notice
-        if: steps.schedule_gate.outputs.should_run == 'true' && steps.slate_lock_gate.outputs.lock_open == 'true' && github.event_name == 'schedule' && github.event.schedule == '*/15 * * * *' && steps.slate_lock_gate.outputs.prelock_slot_open != 'true'
+        if: steps.schedule_gate.outputs.should_run == 'true' && steps.slate_lock_gate.outputs.lock_open == 'true' && github.event_name == 'schedule' && github.event.schedule == '*/30 * * * *' && steps.slate_lock_gate.outputs.prelock_slot_open != 'true'
         run: |
           echo "Skipping pre-lock probe because this tick is outside the pre-lock window."
           if [[ -n "${{ steps.slate_lock_gate.outputs.lock_time_utc }}" ]]; then
