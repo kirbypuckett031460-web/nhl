@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-12T17:12:18Z",
+  "generated_at": "2026-12-12T17:38:56Z",
   "games": [
     {
-      "generated_at": "2026-12-12T17:12:18Z",
+      "generated_at": "2026-12-12T17:38:56Z",
       "game_id": "2026020514",
       "away_team": "NJD",
       "home_team": "BOS",
@@ -28,7 +28,7 @@
       "moneyline_bet_size_pct": 0.6666666666666666
     },
     {
-      "generated_at": "2026-12-12T17:12:18Z",
+      "generated_at": "2026-12-12T17:38:56Z",
       "game_id": "2026020515",
       "away_team": "MTL",
       "home_team": "CBJ",
@@ -45,16 +45,16 @@
       "totals_action": "PICK",
       "moneyline_pick_side": "home",
       "moneyline_pick_team": "CBJ",
-      "moneyline_market_odds": 102.0,
-      "moneyline_fair_odds": -183,
-      "moneyline_edge": 0.1514383816284297,
-      "moneyline_confidence_pct": 64.64878865789248,
+      "moneyline_market_odds": 105.0,
+      "moneyline_fair_odds": -181,
+      "moneyline_edge": 0.15614182875477317,
+      "moneyline_confidence_pct": 64.39467068035538,
       "moneyline_action": "ML_BET",
       "moneyline_no_bet_reason": null,
       "moneyline_bet_size_pct": 0.6666666666666666
     },
     {
-      "generated_at": "2026-12-12T17:12:18Z",
+      "generated_at": "2026-12-12T17:38:56Z",
       "game_id": "2026020516",
       "away_team": "PIT",
       "home_team": "TBL",
@@ -80,7 +80,7 @@
       "moneyline_bet_size_pct": 0.6666666666666666
     },
     {
-      "generated_at": "2026-12-12T17:12:18Z",
+      "generated_at": "2026-12-12T17:38:56Z",
       "game_id": "2026020517",
       "away_team": "WPG",
       "home_team": "MIN",
@@ -106,7 +106,7 @@
       "moneyline_bet_size_pct": 0.0
     },
     {
-      "generated_at": "2026-12-12T17:12:18Z",
+      "generated_at": "2026-12-12T17:38:56Z",
       "game_id": "2026020518",
       "away_team": "ANA",
       "home_team": "BUF",
@@ -132,7 +132,7 @@
       "moneyline_bet_size_pct": 0.0
     },
     {
-      "generated_at": "2026-12-12T17:12:18Z",
+      "generated_at": "2026-12-12T17:38:56Z",
       "game_id": "2026020519",
       "away_team": "VGK",
       "home_team": "TOR",
@@ -158,7 +158,7 @@
       "moneyline_bet_size_pct": 0.6666666666666666
     },
     {
-      "generated_at": "2026-12-12T17:12:18Z",
+      "generated_at": "2026-12-12T17:38:56Z",
       "game_id": "2026020520",
       "away_team": "EDM",
       "home_team": "OTT",
@@ -184,7 +184,7 @@
       "moneyline_bet_size_pct": 0.0
     },
     {
-      "generated_at": "2026-12-12T17:12:18Z",
+      "generated_at": "2026-12-12T17:38:56Z",
       "game_id": "2026020521",
       "away_team": "FLA",
       "home_team": "DET",
@@ -201,16 +201,16 @@
       "totals_action": "PICK",
       "moneyline_pick_side": "away",
       "moneyline_pick_team": "FLA",
-      "moneyline_market_odds": -210.0,
-      "moneyline_fair_odds": -132,
-      "moneyline_edge": -0.10783843290802964,
-      "moneyline_confidence_pct": 56.958092193068,
+      "moneyline_market_odds": -205.0,
+      "moneyline_fair_odds": -130,
+      "moneyline_edge": -0.10617807773908261,
+      "moneyline_confidence_pct": 56.595306980190095,
       "moneyline_action": "ML_PICK",
       "moneyline_no_bet_reason": "longshot_guard",
       "moneyline_bet_size_pct": 0.0
     },
     {
-      "generated_at": "2026-12-12T17:12:18Z",
+      "generated_at": "2026-12-12T17:38:56Z",
       "game_id": "2026020522",
       "away_team": "UTA",
       "home_team": "CHI",
@@ -236,7 +236,7 @@
       "moneyline_bet_size_pct": 0.0
     },
     {
-      "generated_at": "2026-12-12T17:12:18Z",
+      "generated_at": "2026-12-12T17:38:56Z",
       "game_id": "2026020523",
       "away_team": "STL",
       "home_team": "DAL",
@@ -262,7 +262,7 @@
       "moneyline_bet_size_pct": 0.0
     },
     {
-      "generated_at": "2026-12-12T17:12:18Z",
+      "generated_at": "2026-12-12T17:38:56Z",
       "game_id": "2026020524",
       "away_team": "WSH",
       "home_team": "COL",
@@ -288,7 +288,7 @@
       "moneyline_bet_size_pct": 0.6666666666666666
     },
     {
-      "generated_at": "2026-12-12T17:12:18Z",
+      "generated_at": "2026-12-12T17:38:56Z",
       "game_id": "2026020525",
       "away_team": "VAN",
       "home_team": "LAK",
@@ -314,7 +314,7 @@
       "moneyline_bet_size_pct": 0.0
     },
     {
-      "generated_at": "2026-12-12T17:12:18Z",
+      "generated_at": "2026-12-12T17:38:56Z",
       "game_id": "2026020526",
       "away_team": "NSH",
       "home_team": "SEA",
