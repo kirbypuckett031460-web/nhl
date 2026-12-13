@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-13T14:04:36Z",
+  "generated_at": "2026-12-13T17:13:16Z",
   "games": [
     {
-      "generated_at": "2026-12-13T14:04:36Z",
+      "generated_at": "2026-12-13T17:13:16Z",
       "game_id": "2026020527",
       "away_team": "BOS",
       "home_team": "CAR",
@@ -28,7 +28,7 @@
       "moneyline_bet_size_pct": 0.0
     },
     {
-      "generated_at": "2026-12-13T14:04:36Z",
+      "generated_at": "2026-12-13T17:13:16Z",
       "game_id": "2026020528",
       "away_team": "CBJ",
       "home_team": "NYR",
@@ -54,7 +54,7 @@
       "moneyline_bet_size_pct": 2.0
     },
     {
-      "generated_at": "2026-12-13T14:04:36Z",
+      "generated_at": "2026-12-13T17:13:16Z",
       "game_id": "2026020529",
       "away_team": "ANA",
       "home_team": "TOR",
@@ -80,7 +80,7 @@
       "moneyline_bet_size_pct": 2.0
     },
     {
-      "generated_at": "2026-12-13T14:04:36Z",
+      "generated_at": "2026-12-13T17:13:16Z",
       "game_id": "2026020530",
       "away_team": "TBL",
       "home_team": "STL",
