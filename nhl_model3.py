@@ -10249,47 +10249,100 @@ def compute_bet_performance_summary(
     return summary
 
 
-def resolve_totals_pick(prediction: OverUnderPrediction) -> str:
-    """Return a deterministic OVER/UNDER pick for every game."""
+def _resolve_totals_pick_with_reasons(prediction: OverUnderPrediction) -> Tuple[str, List[str]]:
+    """Return deterministic totals side plus guardrail reasons applied."""
+    reasons: List[str] = []
+
+    def _safe_float(value: Any) -> Optional[float]:
+        try:
+            out = float(value)
+            if np.isfinite(out):
+                return out
+        except Exception:
+            return None
+        return None
+
+    # 1) Primary directional signal ordering.
+    candidate_side: Optional[str] = None
     rec_side = str(getattr(prediction, 'recommendation', '') or '').strip().upper()
     if rec_side in {'OVER', 'UNDER'}:
-        return rec_side
+        candidate_side = rec_side
 
     decision_side = str(getattr(prediction, 'decision_side', '') or '').strip().upper()
-    if decision_side in {'OVER', 'UNDER'}:
-        return decision_side
+    if candidate_side is None and decision_side in {'OVER', 'UNDER'}:
+        candidate_side = decision_side
 
-    try:
-        edge_val = float(getattr(prediction, 'edge', 0.0))
-        if np.isfinite(edge_val) and abs(edge_val) > 1e-6:
-            return 'OVER' if edge_val > 0 else 'UNDER'
-    except Exception:
-        pass
+    edge_val = _safe_float(getattr(prediction, 'edge', None))
+    if candidate_side is None and edge_val is not None and abs(float(edge_val)) > 1e-6:
+        candidate_side = 'OVER' if float(edge_val) > 0 else 'UNDER'
 
-    over_prob = None
-    under_prob = None
-    try:
-        over_prob = float(getattr(prediction, 'over_probability', np.nan))
-        if not np.isfinite(over_prob):
-            over_prob = None
-    except Exception:
-        over_prob = None
-    try:
-        under_prob = float(getattr(prediction, 'under_probability', np.nan))
-        if not np.isfinite(under_prob):
-            under_prob = None
-    except Exception:
-        under_prob = None
-    if over_prob is not None or under_prob is not None:
+    over_prob = _safe_float(getattr(prediction, 'over_probability', None))
+    under_prob = _safe_float(getattr(prediction, 'under_probability', None))
+    if candidate_side is None and (over_prob is not None or under_prob is not None):
         over_val = over_prob if over_prob is not None else 0.0
         under_val = under_prob if under_prob is not None else 0.0
-        return 'OVER' if over_val >= under_val else 'UNDER'
+        candidate_side = 'OVER' if over_val >= under_val else 'UNDER'
 
-    return 'OVER'
+    if candidate_side is None:
+        candidate_side = 'OVER'
+
+    # 2) Mid-edge OVER dampener.
+    over_dampener_enabled = str(
+        os.getenv('TOT_OVER_MID_EDGE_DAMPENER_ENABLE', '1')
+    ).strip().lower() in TRUTHY_FLAGS
+    if over_dampener_enabled and candidate_side == 'OVER':
+        try:
+            damp_min = float(os.getenv('TOT_OVER_MID_EDGE_MIN', '0.75'))
+        except Exception:
+            damp_min = 0.75
+        try:
+            damp_max = float(os.getenv('TOT_OVER_MID_EDGE_MAX', '1.00'))
+        except Exception:
+            damp_max = 1.00
+        try:
+            line_min = float(os.getenv('TOT_OVER_MID_EDGE_LINE_MIN', '5.5'))
+        except Exception:
+            line_min = 5.5
+        try:
+            line_max = float(os.getenv('TOT_OVER_MID_EDGE_LINE_MAX', '6.5'))
+        except Exception:
+            line_max = 6.5
+        flip_to = str(os.getenv('TOT_OVER_MID_EDGE_FLIP_TO', 'UNDER') or 'UNDER').strip().upper()
+        if flip_to not in {'OVER', 'UNDER'}:
+            flip_to = 'UNDER'
+
+        decision_line = (
+            _safe_float(getattr(prediction, 'decision_line', None))
+            or _safe_float(getattr(prediction, 'betting_line', None))
+            or _safe_float(getattr(prediction, 'consensus_total', None))
+        )
+        abs_edge = abs(float(edge_val)) if edge_val is not None else None
+        if (
+            abs_edge is not None
+            and float(damp_min) <= abs_edge < float(max(damp_max, damp_min))
+            and decision_line is not None
+            and float(min(line_min, line_max)) <= float(decision_line) <= float(max(line_min, line_max))
+        ):
+            candidate_side = flip_to
+            reasons.append('tot_mid_edge_over_dampener')
+
+    return candidate_side, reasons
 
 
-def resolve_moneyline_pick(prediction: OverUnderPrediction) -> str:
-    """Return a deterministic moneyline side ('home' or 'away') for every game."""
+def resolve_totals_pick(prediction: OverUnderPrediction) -> str:
+    """Return a deterministic OVER/UNDER pick for every game."""
+    side, _ = _resolve_totals_pick_with_reasons(prediction)
+    return side
+
+
+def _resolve_moneyline_pick_with_reasons(prediction: OverUnderPrediction) -> Tuple[str, List[str]]:
+    """Return deterministic moneyline side plus guardrail reasons applied."""
+    reasons: List[str] = []
+
+    def _append_reason(reason: str) -> None:
+        if reason and reason not in reasons:
+            reasons.append(reason)
+
     def _safe_prob(value: Any) -> Optional[float]:
         try:
             out = float(value)
@@ -10380,7 +10433,10 @@ def resolve_moneyline_pick(prediction: OverUnderPrediction) -> str:
         and away_prob is not None
         and abs(float(home_prob) - float(away_prob)) < float(max(0.0, weak_gap))
     ):
+        prev_side = candidate_side
         candidate_side = market_side
+        if candidate_side != prev_side:
+            _append_reason('ml_weak_signal_market_favorite')
 
     # 4) Targeted dog-bias clamp: reject fragile underdog picks, especially +130+.
     dog_clamp_enabled = str(os.getenv('ML_DOG_CLAMP_ENABLE', '1')).strip().lower() in TRUTHY_FLAGS
@@ -10435,12 +10491,129 @@ def resolve_moneyline_pick(prediction: OverUnderPrediction) -> str:
                     fails = True
 
             if fails:
+                prev_side = candidate_side
                 if clamp_market_favorite and market_side in {'home', 'away'}:
                     candidate_side = market_side
                 else:
                     candidate_side = 'away' if candidate_side == 'home' else 'home'
+                if candidate_side != prev_side:
+                    _append_reason('ml_dog_clamp')
 
-    return candidate_side or 'home'
+    # 5) Extra away-underdog guardrails (where historical leakage is concentrated).
+    away_dog_clamp_enabled = str(os.getenv('ML_AWAY_DOG_CLAMP_ENABLE', '1')).strip().lower() in TRUTHY_FLAGS
+    missing_price_to_market = str(os.getenv('ML_MISSING_PRICE_TO_MARKET_ENABLE', '1')).strip().lower() in TRUTHY_FLAGS
+    if away_dog_clamp_enabled and candidate_side in {'home', 'away'}:
+        try:
+            away_threshold = int(float(os.getenv('ML_AWAY_DOG_CLAMP_ODDS_THRESHOLD', '130')))
+        except Exception:
+            away_threshold = 130
+        try:
+            away_min_prob = float(os.getenv('ML_AWAY_DOG_CLAMP_MIN_PROB', '0.60'))
+        except Exception:
+            away_min_prob = 0.60
+        try:
+            away_min_edge = float(os.getenv('ML_AWAY_DOG_CLAMP_MIN_EDGE', '0.05'))
+        except Exception:
+            away_min_edge = 0.05
+        try:
+            away_extreme_threshold = int(float(os.getenv('ML_AWAY_DOG_CLAMP_EXTREME_ODDS_THRESHOLD', '150')))
+        except Exception:
+            away_extreme_threshold = 150
+        try:
+            away_extreme_min_prob = float(os.getenv('ML_AWAY_DOG_CLAMP_EXTREME_MIN_PROB', '0.62'))
+        except Exception:
+            away_extreme_min_prob = 0.62
+        try:
+            away_extreme_min_edge = float(os.getenv('ML_AWAY_DOG_CLAMP_EXTREME_MIN_EDGE', '0.06'))
+        except Exception:
+            away_extreme_min_edge = 0.06
+
+        chosen_odds = home_odds if candidate_side == 'home' else away_odds
+        chosen_prob = home_prob if candidate_side == 'home' else away_prob
+        chosen_market_prob = market_home_prob if candidate_side == 'home' else market_away_prob
+        chosen_edge = home_edge if candidate_side == 'home' else away_edge
+
+        if chosen_odds is None and missing_price_to_market:
+            prev_side = candidate_side
+            if market_side in {'home', 'away'}:
+                candidate_side = market_side
+            elif candidate_side == 'away':
+                candidate_side = 'home'
+            if candidate_side != prev_side:
+                _append_reason('ml_missing_price_market_fallback')
+        elif candidate_side == 'away' and isinstance(chosen_odds, int) and chosen_odds >= away_threshold:
+            implied_edge = None
+            if chosen_prob is not None and chosen_market_prob is not None:
+                implied_edge = float(chosen_prob - chosen_market_prob)
+            elif chosen_edge is not None:
+                implied_edge = float(chosen_edge)
+
+            min_prob_req = float(away_min_prob)
+            min_edge_req = float(away_min_edge)
+            if chosen_odds >= int(away_extreme_threshold):
+                min_prob_req = max(min_prob_req, float(away_extreme_min_prob))
+                min_edge_req = max(min_edge_req, float(away_extreme_min_edge))
+
+            fails = False
+            if chosen_prob is None or float(chosen_prob) < min_prob_req:
+                fails = True
+            if implied_edge is None or float(implied_edge) < min_edge_req:
+                fails = True
+            if fails:
+                prev_side = candidate_side
+                if clamp_market_favorite and market_side in {'home', 'away'}:
+                    candidate_side = market_side
+                else:
+                    candidate_side = 'home'
+                if candidate_side != prev_side:
+                    _append_reason('ml_away_dog_clamp')
+
+    return candidate_side or 'home', reasons
+
+
+def resolve_moneyline_pick(prediction: OverUnderPrediction) -> str:
+    """Return a deterministic moneyline side ('home' or 'away') for every game."""
+    side, _ = _resolve_moneyline_pick_with_reasons(prediction)
+    return side
+
+
+def summarize_guardrail_diagnostics(predictions: List[OverUnderPrediction]) -> Dict[str, Any]:
+    """Summarize how often resolver guardrails overrode raw directional picks."""
+    summary: Dict[str, Any] = {
+        'totals': {'predictions': 0, 'override_games': 0, 'reasons': {}},
+        'moneyline': {'predictions': 0, 'override_games': 0, 'reasons': {}},
+    }
+    if not predictions:
+        return summary
+
+    for pred in predictions:
+        summary['totals']['predictions'] += 1
+        _, tot_reasons = _resolve_totals_pick_with_reasons(pred)
+        if tot_reasons:
+            summary['totals']['override_games'] += 1
+            reason_counts = summary['totals']['reasons']
+            for reason in tot_reasons:
+                reason_counts[reason] = int(reason_counts.get(reason, 0)) + 1
+
+        summary['moneyline']['predictions'] += 1
+        _, ml_reasons = _resolve_moneyline_pick_with_reasons(pred)
+        if ml_reasons:
+            summary['moneyline']['override_games'] += 1
+            reason_counts = summary['moneyline']['reasons']
+            for reason in ml_reasons:
+                reason_counts[reason] = int(reason_counts.get(reason, 0)) + 1
+
+    return summary
+
+
+def _format_guardrail_reason_counts(reason_counts: Dict[str, int], max_items: int = 4) -> str:
+    if not isinstance(reason_counts, dict) or not reason_counts:
+        return "none"
+    ranked = sorted(
+        ((str(k), int(v)) for k, v in reason_counts.items()),
+        key=lambda kv: (-kv[1], kv[0]),
+    )
+    return ", ".join(f"{name}={count}" for name, count in ranked[:max(1, max_items)])
 
 
 def resolve_moneyline_action(prediction: OverUnderPrediction) -> str:
@@ -15047,6 +15220,23 @@ def main(cli_args: Optional[argparse.Namespace] = None):
                 print(f"⚠️  Risk budget enforcement skipped: {e}")
 
             print(f"✅ Generated {len(predictions)} predictions")
+            try:
+                guardrail_diag = summarize_guardrail_diagnostics(predictions)
+                tot_diag = guardrail_diag.get('totals', {}) if isinstance(guardrail_diag, dict) else {}
+                ml_diag = guardrail_diag.get('moneyline', {}) if isinstance(guardrail_diag, dict) else {}
+                tot_pred = int(tot_diag.get('predictions', 0) or 0)
+                tot_over = int(tot_diag.get('override_games', 0) or 0)
+                ml_pred = int(ml_diag.get('predictions', 0) or 0)
+                ml_over = int(ml_diag.get('override_games', 0) or 0)
+                tot_reason_text = _format_guardrail_reason_counts(tot_diag.get('reasons', {}) if isinstance(tot_diag, dict) else {})
+                ml_reason_text = _format_guardrail_reason_counts(ml_diag.get('reasons', {}) if isinstance(ml_diag, dict) else {})
+                print(
+                    "🧪 Guardrail overrides: "
+                    f"totals {tot_over}/{tot_pred} ({tot_reason_text}) | "
+                    f"moneyline {ml_over}/{ml_pred} ({ml_reason_text})"
+                )
+            except Exception as guardrail_diag_err:
+                print(f"⚠️  Guardrail diagnostics skipped: {guardrail_diag_err}")
 
             public_board_path = getattr(cli_args, 'public_board_path', 'public_predictions.json') if cli_args else 'public_predictions.json'
             try:
