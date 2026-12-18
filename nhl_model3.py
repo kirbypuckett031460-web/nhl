@@ -10249,8 +10249,10 @@ def compute_bet_performance_summary(
     return summary
 
 
-def resolve_totals_pick(prediction: OverUnderPrediction) -> str:
-    """Return a deterministic OVER/UNDER pick for every game."""
+def _resolve_totals_pick_with_reasons(prediction: OverUnderPrediction) -> Tuple[str, List[str]]:
+    """Return deterministic totals side plus guardrail reasons applied."""
+    reasons: List[str] = []
+
     def _safe_float(value: Any) -> Optional[float]:
         try:
             out = float(value)
@@ -10284,8 +10286,7 @@ def resolve_totals_pick(prediction: OverUnderPrediction) -> str:
     if candidate_side is None:
         candidate_side = 'OVER'
 
-    # 2) Mid-edge OVER dampener:
-    # Historical grading shows OVER picks around |edge| ~0.75-0.99 are overconfident.
+    # 2) Mid-edge OVER dampener.
     over_dampener_enabled = str(
         os.getenv('TOT_OVER_MID_EDGE_DAMPENER_ENABLE', '1')
     ).strip().lower() in TRUTHY_FLAGS
@@ -10323,12 +10324,25 @@ def resolve_totals_pick(prediction: OverUnderPrediction) -> str:
             and float(min(line_min, line_max)) <= float(decision_line) <= float(max(line_min, line_max))
         ):
             candidate_side = flip_to
+            reasons.append('tot_mid_edge_over_dampener')
 
-    return candidate_side
+    return candidate_side, reasons
 
 
-def resolve_moneyline_pick(prediction: OverUnderPrediction) -> str:
-    """Return a deterministic moneyline side ('home' or 'away') for every game."""
+def resolve_totals_pick(prediction: OverUnderPrediction) -> str:
+    """Return a deterministic OVER/UNDER pick for every game."""
+    side, _ = _resolve_totals_pick_with_reasons(prediction)
+    return side
+
+
+def _resolve_moneyline_pick_with_reasons(prediction: OverUnderPrediction) -> Tuple[str, List[str]]:
+    """Return deterministic moneyline side plus guardrail reasons applied."""
+    reasons: List[str] = []
+
+    def _append_reason(reason: str) -> None:
+        if reason and reason not in reasons:
+            reasons.append(reason)
+
     def _safe_prob(value: Any) -> Optional[float]:
         try:
             out = float(value)
@@ -10419,7 +10433,10 @@ def resolve_moneyline_pick(prediction: OverUnderPrediction) -> str:
         and away_prob is not None
         and abs(float(home_prob) - float(away_prob)) < float(max(0.0, weak_gap))
     ):
+        prev_side = candidate_side
         candidate_side = market_side
+        if candidate_side != prev_side:
+            _append_reason('ml_weak_signal_market_favorite')
 
     # 4) Targeted dog-bias clamp: reject fragile underdog picks, especially +130+.
     dog_clamp_enabled = str(os.getenv('ML_DOG_CLAMP_ENABLE', '1')).strip().lower() in TRUTHY_FLAGS
@@ -10474,10 +10491,13 @@ def resolve_moneyline_pick(prediction: OverUnderPrediction) -> str:
                     fails = True
 
             if fails:
+                prev_side = candidate_side
                 if clamp_market_favorite and market_side in {'home', 'away'}:
                     candidate_side = market_side
                 else:
                     candidate_side = 'away' if candidate_side == 'home' else 'home'
+                if candidate_side != prev_side:
+                    _append_reason('ml_dog_clamp')
 
     # 5) Extra away-underdog guardrails (where historical leakage is concentrated).
     away_dog_clamp_enabled = str(os.getenv('ML_AWAY_DOG_CLAMP_ENABLE', '1')).strip().lower() in TRUTHY_FLAGS
@@ -10514,10 +10534,13 @@ def resolve_moneyline_pick(prediction: OverUnderPrediction) -> str:
         chosen_edge = home_edge if candidate_side == 'home' else away_edge
 
         if chosen_odds is None and missing_price_to_market:
+            prev_side = candidate_side
             if market_side in {'home', 'away'}:
                 candidate_side = market_side
             elif candidate_side == 'away':
                 candidate_side = 'home'
+            if candidate_side != prev_side:
+                _append_reason('ml_missing_price_market_fallback')
         elif candidate_side == 'away' and isinstance(chosen_odds, int) and chosen_odds >= away_threshold:
             implied_edge = None
             if chosen_prob is not None and chosen_market_prob is not None:
@@ -10537,12 +10560,60 @@ def resolve_moneyline_pick(prediction: OverUnderPrediction) -> str:
             if implied_edge is None or float(implied_edge) < min_edge_req:
                 fails = True
             if fails:
+                prev_side = candidate_side
                 if clamp_market_favorite and market_side in {'home', 'away'}:
                     candidate_side = market_side
                 else:
                     candidate_side = 'home'
+                if candidate_side != prev_side:
+                    _append_reason('ml_away_dog_clamp')
 
-    return candidate_side or 'home'
+    return candidate_side or 'home', reasons
+
+
+def resolve_moneyline_pick(prediction: OverUnderPrediction) -> str:
+    """Return a deterministic moneyline side ('home' or 'away') for every game."""
+    side, _ = _resolve_moneyline_pick_with_reasons(prediction)
+    return side
+
+
+def summarize_guardrail_diagnostics(predictions: List[OverUnderPrediction]) -> Dict[str, Any]:
+    """Summarize how often resolver guardrails overrode raw directional picks."""
+    summary: Dict[str, Any] = {
+        'totals': {'predictions': 0, 'override_games': 0, 'reasons': {}},
+        'moneyline': {'predictions': 0, 'override_games': 0, 'reasons': {}},
+    }
+    if not predictions:
+        return summary
+
+    for pred in predictions:
+        summary['totals']['predictions'] += 1
+        _, tot_reasons = _resolve_totals_pick_with_reasons(pred)
+        if tot_reasons:
+            summary['totals']['override_games'] += 1
+            reason_counts = summary['totals']['reasons']
+            for reason in tot_reasons:
+                reason_counts[reason] = int(reason_counts.get(reason, 0)) + 1
+
+        summary['moneyline']['predictions'] += 1
+        _, ml_reasons = _resolve_moneyline_pick_with_reasons(pred)
+        if ml_reasons:
+            summary['moneyline']['override_games'] += 1
+            reason_counts = summary['moneyline']['reasons']
+            for reason in ml_reasons:
+                reason_counts[reason] = int(reason_counts.get(reason, 0)) + 1
+
+    return summary
+
+
+def _format_guardrail_reason_counts(reason_counts: Dict[str, int], max_items: int = 4) -> str:
+    if not isinstance(reason_counts, dict) or not reason_counts:
+        return "none"
+    ranked = sorted(
+        ((str(k), int(v)) for k, v in reason_counts.items()),
+        key=lambda kv: (-kv[1], kv[0]),
+    )
+    return ", ".join(f"{name}={count}" for name, count in ranked[:max(1, max_items)])
 
 
 def resolve_moneyline_action(prediction: OverUnderPrediction) -> str:
@@ -15149,6 +15220,23 @@ def main(cli_args: Optional[argparse.Namespace] = None):
                 print(f"⚠️  Risk budget enforcement skipped: {e}")
 
             print(f"✅ Generated {len(predictions)} predictions")
+            try:
+                guardrail_diag = summarize_guardrail_diagnostics(predictions)
+                tot_diag = guardrail_diag.get('totals', {}) if isinstance(guardrail_diag, dict) else {}
+                ml_diag = guardrail_diag.get('moneyline', {}) if isinstance(guardrail_diag, dict) else {}
+                tot_pred = int(tot_diag.get('predictions', 0) or 0)
+                tot_over = int(tot_diag.get('override_games', 0) or 0)
+                ml_pred = int(ml_diag.get('predictions', 0) or 0)
+                ml_over = int(ml_diag.get('override_games', 0) or 0)
+                tot_reason_text = _format_guardrail_reason_counts(tot_diag.get('reasons', {}) if isinstance(tot_diag, dict) else {})
+                ml_reason_text = _format_guardrail_reason_counts(ml_diag.get('reasons', {}) if isinstance(ml_diag, dict) else {})
+                print(
+                    "🧪 Guardrail overrides: "
+                    f"totals {tot_over}/{tot_pred} ({tot_reason_text}) | "
+                    f"moneyline {ml_over}/{ml_pred} ({ml_reason_text})"
+                )
+            except Exception as guardrail_diag_err:
+                print(f"⚠️  Guardrail diagnostics skipped: {guardrail_diag_err}")
 
             public_board_path = getattr(cli_args, 'public_board_path', 'public_predictions.json') if cli_args else 'public_predictions.json'
             try:
