@@ -86,6 +86,7 @@ jobs:
           et_zone = ZoneInfo("America/New_York")
           now_utc = datetime.now(timezone.utc)
           now_et = datetime.now(et_zone)
+          event_name = "${{ github.event_name }}".strip().lower()
           run_date_raw = "${{ github.event.inputs.run_date }}".strip()
           if run_date_raw:
               try:
@@ -100,6 +101,16 @@ jobs:
           reason = "slate_open"
           lock_time_utc = ""
           prelock_slot_open = "false"
+
+          # Manual dispatches are explicit operator actions and should be allowed
+          # even after lock for forced refresh/re-post workflows.
+          if event_name == "workflow_dispatch":
+              print("lock_open=true")
+              print("reason=manual_dispatch_bypass")
+              print(f"target_date={target_date_iso}")
+              print("lock_time_utc=")
+              print("prelock_slot_open=false")
+              raise SystemExit(0)
 
           if target_date < now_et.date():
               lock_open = "false"
