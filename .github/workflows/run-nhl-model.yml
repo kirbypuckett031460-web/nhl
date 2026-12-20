@@ -53,10 +53,11 @@ jobs:
             if [[ "$cron_expr" == "0 13 * * *" || "$cron_expr" == "0 14 * * *" ]]; then
               target_hour="09"
             elif [[ "$cron_expr" == "*/30 * * * *" ]]; then
-              # Pre-lock probes only during likely slate-build window (10:00-23:59 ET).
+              # Pre-lock probes only during likely slate-build window (06:00-23:59 ET),
+              # so early-lock slates (e.g. morning puck drops) still get one pre-lock run.
               et_hour_probe="$(TZ=America/New_York date +%H)"
-              if [[ "$et_hour_probe" < "10" ]]; then
-                echo "Skipping pre-lock probe at ET hour $et_hour_probe (outside 10-23 ET probe window)."
+              if [[ "$et_hour_probe" < "06" ]]; then
+                echo "Skipping pre-lock probe at ET hour $et_hour_probe (outside 06-23 ET probe window)."
                 should_run="false"
               fi
             fi
