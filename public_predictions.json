@@ -1,8 +1,8 @@
 {
-  "generated_at": "2027-01-01T18:13:08Z",
+  "generated_at": "2027-01-01T18:37:09Z",
   "games": [
     {
-      "generated_at": "2027-01-01T18:13:08Z",
+      "generated_at": "2027-01-01T18:37:09Z",
       "game_id": "2026020650",
       "away_team": "FLA",
       "home_team": "NSH",
@@ -19,16 +19,16 @@
       "totals_action": "PICK",
       "moneyline_pick_side": "home",
       "moneyline_pick_team": "NSH",
-      "moneyline_market_odds": 118.0,
-      "moneyline_fair_odds": -117,
-      "moneyline_edge": 0.08005538399548912,
-      "moneyline_confidence_pct": 53.87709803257644,
+      "moneyline_market_odds": 125.0,
+      "moneyline_fair_odds": -115,
+      "moneyline_edge": 0.08969827067454861,
+      "moneyline_confidence_pct": 53.4142715118993,
       "moneyline_action": "ML_BET",
       "moneyline_no_bet_reason": null,
       "moneyline_bet_size_pct": 1.2
     },
     {
-      "generated_at": "2027-01-01T18:13:08Z",
+      "generated_at": "2027-01-01T18:37:09Z",
       "game_id": "2026020651",
       "away_team": "BOS",
       "home_team": "CHI",
@@ -45,16 +45,16 @@
       "totals_action": "PICK",
       "moneyline_pick_side": "home",
       "moneyline_pick_team": "CHI",
-      "moneyline_market_odds": 118.0,
-      "moneyline_fair_odds": -167,
-      "moneyline_edge": 0.16735937083780777,
-      "moneyline_confidence_pct": 62.607496716808306,
+      "moneyline_market_odds": 116.0,
+      "moneyline_fair_odds": -168,
+      "moneyline_edge": 0.164414825422751,
+      "moneyline_confidence_pct": 62.73777883857139,
       "moneyline_action": "ML_BET",
       "moneyline_no_bet_reason": null,
       "moneyline_bet_size_pct": 1.2
     },
     {
-      "generated_at": "2027-01-01T18:13:08Z",
+      "generated_at": "2027-01-01T18:37:09Z",
       "game_id": "2026020652",
       "away_team": "NJD",
       "home_team": "ANA",
@@ -64,10 +64,10 @@
       "game_time_et": "04:00 PM ET",
       "game_datetime_utc": "2027-01-01 21:00:00+00:00",
       "totals_line": 6.5,
-      "totals_fair": 5.968524928930677,
+      "totals_fair": 5.977274928930677,
       "totals_pick": "UNDER",
-      "totals_edge": -0.5314750710693232,
-      "totals_confidence_pct": 82.97212606603985,
+      "totals_edge": -0.5227250710693232,
+      "totals_confidence_pct": 82.84087606603985,
       "totals_action": "PICK",
       "moneyline_pick_side": "home",
       "moneyline_pick_team": "ANA",
@@ -80,7 +80,7 @@
       "moneyline_bet_size_pct": 1.2
     },
     {
-      "generated_at": "2027-01-01T18:13:08Z",
+      "generated_at": "2027-01-01T18:37:09Z",
       "game_id": "2026020653",
       "away_team": "PHI",
       "home_team": "SJS",
@@ -106,7 +106,7 @@
       "moneyline_bet_size_pct": 1.2
     },
     {
-      "generated_at": "2027-01-01T18:13:08Z",
+      "generated_at": "2027-01-01T18:37:09Z",
       "game_id": "2026020654",
       "away_team": "MIN",
       "home_team": "PIT",
